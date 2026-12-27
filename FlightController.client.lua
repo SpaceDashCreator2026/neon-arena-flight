@@ -1,4 +1,4 @@
--- Помести этот LocalScript в StarterPlayer > StarterPlayerScripts.
+-- LocalScript: StarterPlayer > StarterPlayerScripts
 -- F — включить/выключить полёт, WASD — движение, Space/LeftControl — вверх/вниз.
 
 local Players = game:GetService("Players")
@@ -6,13 +6,64 @@ local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-
 local flying = false
 local speed = 55
 local connection
 
+local gui = Instance.new("ScreenGui")
+gui.Name = "FlightMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local panel = Instance.new("Frame")
+panel.Size = UDim2.fromOffset(230, 120)
+panel.Position = UDim2.new(0, 20, 0.5, -60)
+panel.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
+panel.BorderSizePixel = 0
+panel.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = panel
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 28)
+title.Position = UDim2.fromOffset(10, 8)
+title.BackgroundTransparency = 1
+title.Text = "NEON FLIGHT"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 18
+title.Font = Enum.Font.GothamBold
+title.Parent = panel
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(1, -20, 0, 38)
+button.Position = UDim2.fromOffset(10, 42)
+button.BackgroundColor3 = Color3.fromRGB(40, 170, 110)
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.Text = "Включить полёт [F]"
+button.TextSize = 15
+button.Font = Enum.Font.GothamBold
+button.Parent = panel
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 8)
+buttonCorner.Parent = button
+
+local hint = Instance.new("TextLabel")
+hint.Size = UDim2.new(1, -20, 0, 22)
+hint.Position = UDim2.fromOffset(10, 88)
+hint.BackgroundTransparency = 1
+hint.Text = "WASD · Space · Ctrl"
+hint.TextColor3 = Color3.fromRGB(180, 190, 210)
+hint.TextSize = 12
+hint.Font = Enum.Font.Gotham
+hint.Parent = panel
+
 local function stopFlight()
 	flying = false
+	button.Text = "Включить полёт [F]"
+	button.BackgroundColor3 = Color3.fromRGB(40, 170, 110)
 	if connection then
 		connection:Disconnect()
 		connection = nil
@@ -28,12 +79,13 @@ local function startFlight()
 	local character = player.Character or player.CharacterAdded:Wait()
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not root or not humanoid then
-		return
-	end
+	if not root or not humanoid then return end
 
 	flying = true
+	button.Text = "Выключить полёт [F]"
+	button.BackgroundColor3 = Color3.fromRGB(210, 75, 75)
 	humanoid.PlatformStand = true
+
 	connection = RunService.RenderStepped:Connect(function()
 		if not flying or not root.Parent then
 			stopFlight()
@@ -49,18 +101,19 @@ local function startFlight()
 		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then direction += Vector3.yAxis end
 		if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then direction -= Vector3.yAxis end
 
-		if direction.Magnitude > 0 then
-			root.AssemblyLinearVelocity = direction.Unit * speed
-		else
-			root.AssemblyLinearVelocity = Vector3.zero
-		end
+		root.AssemblyLinearVelocity = direction.Magnitude > 0 and direction.Unit * speed or Vector3.zero
 	end)
 end
 
+local function toggleFlight()
+	if flying then stopFlight() else startFlight() end
+end
+
+button.Activated:Connect(toggleFlight)
+
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
-	if input.KeyCode == Enum.KeyCode.F then
-		if flying then stopFlight() else startFlight() end
+	if not processed and input.KeyCode == Enum.KeyCode.F then
+		toggleFlight()
 	end
 end)
 
