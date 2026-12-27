@@ -2,12 +2,10 @@
 -- F — включить/выключить полёт, WASD — движение, Space/LeftControl — вверх/вниз.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local toggleEvent = ReplicatedStorage:WaitForChild("FlightToggle")
 
 local flying = false
 local speed = 55
@@ -24,7 +22,6 @@ local function stopFlight()
 	if humanoid then
 		humanoid.PlatformStand = false
 	end
-	toggleEvent:FireServer(false)
 end
 
 local function startFlight()
@@ -37,8 +34,6 @@ local function startFlight()
 
 	flying = true
 	humanoid.PlatformStand = true
-	toggleEvent:FireServer(true)
-
 	connection = RunService.RenderStepped:Connect(function()
 		if not flying or not root.Parent then
 			stopFlight()
