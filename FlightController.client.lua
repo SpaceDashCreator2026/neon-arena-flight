@@ -16,8 +16,8 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(230, 120)
-panel.Position = UDim2.new(0, 20, 0.5, -60)
+panel.Size = UDim2.fromOffset(230, 150)
+panel.Position = UDim2.new(0, 20, 0.5, -75)
 panel.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
 panel.BorderSizePixel = 0
 panel.Parent = gui
@@ -50,9 +50,20 @@ local buttonCorner = Instance.new("UICorner")
 buttonCorner.CornerRadius = UDim.new(0, 8)
 buttonCorner.Parent = button
 
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -20, 0, 20)
+status.Position = UDim2.fromOffset(10, 86)
+status.BackgroundTransparency = 1
+status.Text = "● Скрипт запущен"
+status.TextColor3 = Color3.fromRGB(90, 220, 130)
+status.TextSize = 13
+status.Font = Enum.Font.GothamMedium
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.Parent = panel
+
 local hint = Instance.new("TextLabel")
 hint.Size = UDim2.new(1, -20, 0, 22)
-hint.Position = UDim2.fromOffset(10, 88)
+hint.Position = UDim2.fromOffset(10, 112)
 hint.BackgroundTransparency = 1
 hint.Text = "WASD · Space · Ctrl"
 hint.TextColor3 = Color3.fromRGB(180, 190, 210)
