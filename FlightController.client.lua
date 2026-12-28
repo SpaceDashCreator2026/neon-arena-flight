@@ -379,6 +379,63 @@ makeButton("Показать управление", function()
 	status.TextColor3 = Color3.fromRGB(180, 200, 230)
 end)
 
+local playerButtons = {}
+
+local function teleportToPlayer(targetPlayer)
+	local targetCharacter = targetPlayer.Character
+	local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
+	local root = getRoot()
+	if not targetRoot or not root then
+		status.Text = "● Игрок ещё не загрузился"
+		status.TextColor3 = Color3.fromRGB(230, 190, 90)
+		return
+	end
+	stopFlight()
+	root.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 4)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	status.Text = "● Телепортирован к " .. targetPlayer.DisplayName
+	status.TextColor3 = Color3.fromRGB(90, 190, 255)
+end
+
+local function refreshPlayerList()
+	for _, oldButton in ipairs(playerButtons) do
+		if oldButton and oldButton.Parent then oldButton:Destroy() end
+	end
+	table.clear(playerButtons)
+
+	for _, targetPlayer in ipairs(Players:GetPlayers()) do
+		if targetPlayer ~= player then
+			local targetButton = makeButton("Телепорт к: " .. targetPlayer.DisplayName, function()
+				teleportToPlayer(targetPlayer)
+			end)
+			table.insert(playerButtons, targetButton)
+		end
+	end
+
+	if #playerButtons == 0 then
+		local emptyButton = makeButton("Других игроков нет", function() end)
+		emptyButton.AutoButtonColor = false
+		table.insert(playerButtons, emptyButton)
+	end
+end
+
+makeButton("Обновить список игроков", function()
+	refreshPlayerList()
+	status.Text = "● Список игроков обновлён"
+	status.TextColor3 = Color3.fromRGB(90, 225, 135)
+end)
+
+Players.PlayerAdded:Connect(function()
+	task.defer(refreshPlayerList)
+end)
+
+Players.PlayerRemoving:Connect(function()
+	task.defer(refreshPlayerList)
+end)
+
+task.defer(refreshPlayerList)
+
 local function updateStats()
 	local root = getRoot()
 	local fps = math.floor(1 / math.max(RunService.RenderStepped:Wait(), 1 / 240))
