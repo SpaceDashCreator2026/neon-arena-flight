@@ -9,6 +9,9 @@ local player = Players.LocalPlayer
 local flying = false
 local speed = 55
 local connection
+local inputConnection
+local characterConnection
+local minimized = false
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "FlightMenu"
@@ -27,7 +30,7 @@ corner.CornerRadius = UDim.new(0, 12)
 corner.Parent = panel
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -20, 0, 28)
+title.Size = UDim2.new(1, -80, 0, 28)
 title.Position = UDim2.fromOffset(10, 8)
 title.BackgroundTransparency = 1
 title.Text = "NEON FLIGHT"
@@ -35,6 +38,32 @@ title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 18
 title.Font = Enum.Font.GothamBold
 title.Parent = panel
+
+local minimizeButton = Instance.new("TextButton")
+minimizeButton.Size = UDim2.fromOffset(28, 28)
+minimizeButton.Position = UDim2.new(1, -68, 0, 8)
+minimizeButton.BackgroundColor3 = Color3.fromRGB(55, 65, 85)
+minimizeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+minimizeButton.Text = "—"
+minimizeButton.TextSize = 18
+minimizeButton.Font = Enum.Font.GothamBold
+minimizeButton.Parent = panel
+
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.fromOffset(28, 28)
+closeButton.Position = UDim2.new(1, -36, 0, 8)
+closeButton.BackgroundColor3 = Color3.fromRGB(150, 55, 65)
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.Text = "×"
+closeButton.TextSize = 18
+closeButton.Font = Enum.Font.GothamBold
+closeButton.Parent = panel
+
+for _, control in ipairs({minimizeButton, closeButton}) do
+	local controlCorner = Instance.new("UICorner")
+	controlCorner.CornerRadius = UDim.new(0, 8)
+	controlCorner.Parent = control
+end
 
 local button = Instance.new("TextButton")
 button.Size = UDim2.new(1, -20, 0, 38)
@@ -122,10 +151,28 @@ end
 
 button.Activated:Connect(toggleFlight)
 
-UserInputService.InputBegan:Connect(function(input, processed)
+inputConnection = UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.F then
 		toggleFlight()
 	end
 end)
 
-player.CharacterAdded:Connect(stopFlight)
+characterConnection = player.CharacterAdded:Connect(stopFlight)
+
+minimizeButton.Activated:Connect(function()
+	minimized = not minimized
+	minimizeButton.Text = minimized and "+" or "—"
+	for _, child in ipairs(panel:GetChildren()) do
+		if child ~= title and child ~= minimizeButton and child ~= closeButton and not child:IsA("UICorner") then
+			child.Visible = not minimized
+		end
+	end
+	panel.Size = minimized and UDim2.fromOffset(230, 48) or UDim2.fromOffset(230, 150)
+end)
+
+closeButton.Activated:Connect(function()
+	stopFlight()
+	if inputConnection then inputConnection:Disconnect() end
+	if characterConnection then characterConnection:Disconnect() end
+	gui:Destroy()
+end)
