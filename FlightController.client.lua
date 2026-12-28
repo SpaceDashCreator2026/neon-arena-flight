@@ -27,6 +27,8 @@ local darkTheme = true
 local flightSpeed = defaults.flightSpeed
 local stamina = defaults.maxStamina
 local flightConnection
+local noclipConnection
+local collisionStates = {}
 local inputConnection
 local inputEndedConnection
 local characterConnection
@@ -191,14 +193,52 @@ local function getRoot()
 	return character and character:FindFirstChild("HumanoidRootPart")
 end
 
+local function setNoClip(enabled)
+	if enabled then
+		if noclipConnection then noclipConnection:Disconnect() end
+		noclipConnection = RunService.Stepped:Connect(function()
+			local character = player.Character
+			if not character then return end
+			for _, item in ipairs(character:GetDescendants()) do
+				if item:IsA("BasePart") then
+					if collisionStates[item] == nil then
+						collisionStates[item] = item.CanCollide
+					end
+					item.CanCollide = false
+				end
+			end
+		end)
+	else
+		if noclipConnection then
+			noclipConnection:Disconnect()
+			noclipConnection = nil
+		end
+		for part, canCollide in pairs(collisionStates) do
+			if part and part.Parent then
+				part.CanCollide = canCollide
+			end
+		end
+		table.clear(collisionStates)
+	end
+end
+
 local function stopFlight()
 	flightEnabled = false
 	if flightConnection then
 		flightConnection:Disconnect()
 		flightConnection = nil
 	end
+	setNoClip(false)
 	local humanoid = getHumanoid()
-	if humanoid then humanoid.PlatformStand = false end
+	if humanoid then
+		humanoid.PlatformStand = false
+		humanoid.AutoRotate = true
+	end
+	local root = getRoot()
+	if root then
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
 	status.Text = "● Полёт выключен"
 	status.TextColor3 = Color3.fromRGB(230, 190, 90)
 end
@@ -210,6 +250,9 @@ local function startFlight()
 
 	flightEnabled = true
 	humanoid.PlatformStand = true
+	humanoid.AutoRotate = false
+	setNoClip(true)
+	root.AssemblyAngularVelocity = Vector3.zero
 	status.Text = "● Полёт включён"
 	status.TextColor3 = Color3.fromRGB(90, 190, 255)
 
@@ -218,6 +261,7 @@ local function startFlight()
 			stopFlight()
 			return
 		end
+		root.AssemblyAngularVelocity = Vector3.zero
 		local camera = workspace.CurrentCamera
 		local direction = Vector3.zero
 		if UserInputService:IsKeyDown(Enum.KeyCode.W) then direction += camera.CFrame.LookVector end
@@ -398,5 +442,6 @@ closeButton.Activated:Connect(function()
 	if characterConnection then characterConnection:Disconnect() end
 	if statsConnection then statsConnection:Disconnect() end
 	if dragChangedConnection then dragChangedConnection:Disconnect() end
+	setNoClip(false)
 	gui:Destroy()
 end)
