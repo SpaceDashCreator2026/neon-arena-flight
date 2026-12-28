@@ -31,6 +31,7 @@ local inputConnection
 local inputEndedConnection
 local characterConnection
 local statsConnection
+local dragChangedConnection
 local sprintConnection
 local destroyed = false
 
@@ -65,7 +66,46 @@ title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 17
 title.Font = Enum.Font.GothamBold
 title.TextXAlignment = Enum.TextXAlignment.Left
+title.Active = true
 title.Parent = panel
+
+-- Перетаскивание меню за заголовок мышью или пальцем.
+local dragging = false
+local dragInput
+local dragStart
+local panelStart
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragInput = input
+		dragStart = input.Position
+		panelStart = panel.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+title.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+dragChangedConnection = UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		local delta = input.Position - dragStart
+		panel.Position = UDim2.new(
+			panelStart.X.Scale,
+			panelStart.X.Offset + delta.X,
+			panelStart.Y.Scale,
+			panelStart.Y.Offset + delta.Y
+		)
+	end
+end)
 
 local minimizeButton = Instance.new("TextButton")
 minimizeButton.Size = UDim2.fromOffset(30, 30)
@@ -357,5 +397,6 @@ closeButton.Activated:Connect(function()
 	if inputEndedConnection then inputEndedConnection:Disconnect() end
 	if characterConnection then characterConnection:Disconnect() end
 	if statsConnection then statsConnection:Disconnect() end
+	if dragChangedConnection then dragChangedConnection:Disconnect() end
 	gui:Destroy()
 end)
